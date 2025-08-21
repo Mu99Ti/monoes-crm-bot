@@ -93,10 +93,15 @@ class BaseModule(ABC):
     
     def get_module_info(self) -> ModuleInfo:
         """Get module information including commands."""
+        # Remove duplicates from aliases by using command names as keys
+        unique_commands = {}
+        for command in self._commands.values():
+            unique_commands[command.name] = command
+        
         return ModuleInfo(
             name=self.name,
             version=self.version,
             description=self.description,
-            commands=list(set(self._commands.values())),  # Remove duplicates from aliases
+            commands=list(unique_commands.values()),
             enabled=True
         )

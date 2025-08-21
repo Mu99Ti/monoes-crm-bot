@@ -30,17 +30,29 @@ class CheckResult:
             raise ValueError("Status code must be between 100-599")
 
 
-@dataclass
+@dataclass(frozen=True)
 class Command:
     """Represents a bot command with its metadata."""
     name: str
     description: str
     handler: Callable
-    aliases: List[str] = None
+    aliases: tuple = None
     
     def __post_init__(self):
         if self.aliases is None:
-            self.aliases = []
+            object.__setattr__(self, 'aliases', ())
+        elif isinstance(self.aliases, list):
+            object.__setattr__(self, 'aliases', tuple(self.aliases))
+    
+    def __hash__(self):
+        """Make Command hashable based on name."""
+        return hash(self.name)
+    
+    def __eq__(self, other):
+        """Commands are equal if they have the same name."""
+        if not isinstance(other, Command):
+            return False
+        return self.name == other.name
 
 
 @dataclass
