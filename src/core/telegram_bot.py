@@ -227,39 +227,10 @@ class TelegramBot:
     def run(self) -> None:
         """Start the bot and begin polling for messages with graceful shutdown handling."""
         self.logger.info("Starting Telegram bot...")
-        
-        # Set up graceful shutdown handling
-        def signal_handler(signum, frame):
-            """Handle shutdown signals gracefully."""
-            signal_name = signal.Signals(signum).name
-            self.logger.info(f"Received {signal_name} signal, initiating graceful shutdown...")
-            
-            # Stop the application gracefully
-            if hasattr(self.application, 'stop_running'):
-                self.application.stop_running()
-        
-        # Register signal handlers for graceful shutdown
-        signal.signal(signal.SIGINT, signal_handler)   # Ctrl+C
-        signal.signal(signal.SIGTERM, signal_handler)  # Termination signal
-        
+
         # Add initialization and cleanup handlers
-        async def post_init(application):
-            self.logger.info("Initializing plugins...")
-            await self.initialize_plugins()
-            self.logger.info("Bot initialization completed")
+        self.application.post_init = self.initialize_plugins
+        self.application.post_stop = self.cleanup
         
-        async def post_stop(application):
-            self.logger.info("Performing cleanup operations...")
-            await self.cleanup()
-            self.logger.info("Cleanup completed")
-        
-        self.application.post_init = post_init
-        self.application.post_stop = post_stop
-        
-        try:
-            self.application.run_polling()
-        except KeyboardInterrupt:
-            self.logger.info("Bot stopped by user interrupt")
-        except Exception as e:
-            self.logger.error(f"Bot stopped due to error: {e}")
-            raise
+        # Run the bot until the user presses Ctrl-C
+        self.application.run_polling()
