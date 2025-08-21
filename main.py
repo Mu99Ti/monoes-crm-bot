@@ -9,6 +9,9 @@ management, lead tracking, and AI-powered interactions.
 
 import sys
 import os
+import threading
+import logging
+from flask import Flask
 
 # Add src directory to Python path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'src'))
@@ -17,6 +20,18 @@ from src.utils.logging import setup_logging, setup_security_logger
 from src.core.config import load_config
 from src.core.telegram_bot import TelegramBot
 
+# Create a Flask app for Render health checks
+app = Flask(__name__)
+
+@app.route('/')
+def health_check():
+    """Render health check endpoint."""
+    return "Bot is running", 200
+
+def run_flask_app():
+    """Run the Flask app in a separate thread."""
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port)
 
 def main():
     """
@@ -42,6 +57,12 @@ def main():
     logger.info(f"File logging: {'enabled' if enable_file_logging else 'disabled'}")
     
     try:
+        # Start Flask app in a background thread for health checks
+        flask_thread = threading.Thread(target=run_flask_app)
+        flask_thread.daemon = True
+        flask_thread.start()
+        logger.info("Health check server started in a background thread.")
+
         # Load configuration from environment
         config = load_config()
         logger.info("Configuration loaded successfully")
